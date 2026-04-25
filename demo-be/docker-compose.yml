@@ -1,0 +1,25 @@
+services:
+  demo-be-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: demo-be-backend
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.50
+    env_file:
+      - ./app.env
+      - ./backend.env
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@demo-db-postgres:5432/demo-db
+      - REDIS_URL=redis://demo-db-redis:6379
+    networks: [proxy, demo-shared]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.demo-be-api.rule=Host(`api.demo-be.localhost`)
+      - traefik.http.services.demo-be-api.loadbalancer.server.port=4000
+networks:
+  proxy: { external: true }
+  demo-shared:
+    external: true

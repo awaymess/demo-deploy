@@ -1,0 +1,27 @@
+services:
+  demo-db-postgres:
+    image: postgres:16-alpine
+    container_name: demo-db-postgres
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.50
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=demo-db
+    volumes: [demo-db_pg:/var/lib/postgresql/data]
+    networks: [demo-shared]
+  demo-db-redis:
+    image: redis:7-alpine
+    container_name: demo-db-redis
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    command: ["redis-server","--appendonly","yes"]
+    volumes: [demo-db_redis:/data]
+    networks: [demo-shared]
+volumes: { demo-db_pg: {}, demo-db_redis: {} }
+networks:
+  demo-shared:
+    name: demo-shared
+    driver: bridge

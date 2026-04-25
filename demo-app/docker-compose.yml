@@ -1,0 +1,64 @@
+services:
+  demo-app-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: demo-app-frontend
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.00
+    env_file:
+      - ./app.env
+      - ./frontend.env
+    networks: [proxy, internal]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.demo-app-fe.rule=Host(`demo-app.localhost`) || Host(`demo.nighttt.site`)
+      - traefik.http.services.demo-app-fe.loadbalancer.server.port=3000
+  demo-app-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: demo-app-backend
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.50
+    env_file:
+      - ./app.env
+      - ./backend.env
+    depends_on: [demo-app-postgres, demo-app-redis]
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@demo-app-postgres:5432/demo-app
+      - REDIS_URL=redis://demo-app-redis:6379
+    networks: [proxy, internal]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.demo-app-api.rule=Host(`api.demo-app.localhost`)
+      - traefik.http.services.demo-app-api.loadbalancer.server.port=4000
+  demo-app-postgres:
+    image: postgres:16-alpine
+    container_name: demo-app-postgres
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.50
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=demo-app
+    volumes: [demo-app_pg:/var/lib/postgresql/data]
+    networks: [internal]
+  demo-app-redis:
+    image: redis:7-alpine
+    container_name: demo-app-redis
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    command: ["redis-server","--appendonly","yes"]
+    volumes: [demo-app_redis:/data]
+    networks: [internal]
+volumes: { demo-app_pg: {}, demo-app_redis: {} }
+networks:
+  proxy: { external: true }
+  internal: { driver: bridge }
